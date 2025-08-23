@@ -1,28 +1,38 @@
 using System.Collections;
+using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 public class GameManager : MonoBehaviour
 {
-
     public static GameManager Instance;
+    public bool activo = true;
+
+    public float posX;
+    public float posY;
+    public float posZ;
+
+    private Transform player;
+
+    public int nivel;
+
+    public string nombreGuardado;
 
     [SerializeField] private GameObject pantallaDerrota;
     [SerializeField] private GameObject pantallaVictoria;
-    [SerializeField] private GameObject player;
-     public int llaves;
+    public int llaves;
+
+    private PerfilJugador perfilJugador;
+
+    public List<string> itemsDestruidos = new List<string>();
+
+    public TextMeshProUGUI textoLlaves;
+
 
     private void Awake()
     {
-        if (Instance == null)
-        {
-            Instance = this;
-            DontDestroyOnLoad(gameObject);
-        }
-        else
-        {
-            Destroy(gameObject);
-        }
+        Instance = this;
     }
 
     private void Start()
@@ -33,7 +43,52 @@ public class GameManager : MonoBehaviour
         Time.timeScale = 1;
     }
 
-   
+    private void Update()
+    {
+        if (Input.GetKeyDown(KeyCode.F5)) 
+        {
+            GuardarDatos();
+        }
+
+        if (Input.GetKeyDown(KeyCode.F9))
+        {
+            CargarDatos();
+            SistemaGuardado.CargarPartida();
+        }
+    }
+
+    public void CargarDatos()
+    {
+        perfilJugador = SistemaGuardado.CargarPartida();
+
+        if (perfilJugador != null)
+        {
+            posX = perfilJugador.posX;
+            posY = perfilJugador.posY;
+            posZ = perfilJugador.posZ;
+
+            llaves = perfilJugador.llaves;
+
+            GameObject player = GameObject.FindGameObjectWithTag("Player");
+            player.GetComponent<CharacterController>().enabled = false;
+            player.transform.position = new Vector3(posX, posY, posZ);
+            player.GetComponent<CharacterController>().enabled = true;
+            
+            itemsDestruidos = perfilJugador.itemsDestruidos;
+            EliminarObjetosEliminados();
+            textoLlaves.text = "Llaves encontradas: " + llaves;
+        }
+    }
+
+
+    private void EliminarObjetosEliminados()
+    {
+        for (int i = 0; i < itemsDestruidos.Count; i++)
+        {
+            GameObject objeto = GameObject.Find(itemsDestruidos[i]);
+            Destroy(objeto);
+        }
+    }
     public IEnumerator Derrota()
     {
         AudioManager.Instance.Stop("Cancion");
@@ -57,5 +112,30 @@ public class GameManager : MonoBehaviour
         yield return new WaitForSecondsRealtime(3);
 
         Application.Quit();
+    }
+
+    public void GuardarDatos()
+    {
+        player = GameObject.FindGameObjectWithTag("Player").transform;
+        posX = player.position.x;
+        posY = player.position.y;
+        posZ = player.position.z;
+        nivel = SceneManager.GetActiveScene().buildIndex;
+        SistemaGuardado.GuardarPartida();
+    }
+
+    public void Iniciar()
+    {
+        StartCoroutine(Mover());
+    }
+
+    private IEnumerator Mover()
+    {
+        yield return new WaitForSeconds(1);
+        player = GameObject.FindGameObjectWithTag("Player").transform;
+        CharacterController ctrl = player.GetComponent<CharacterController>();
+        ctrl.enabled = false;
+        player.transform.position = new Vector3(posX, posY,posZ);
+        ctrl.enabled = true;
     }
 }

@@ -10,7 +10,7 @@ public class Frame : MonoBehaviour
 
 public class PlayerMove : MonoBehaviour
 {
-    private CharacterController controller;
+    public CharacterController controller;
 
     private float movX;
     private float movZ;

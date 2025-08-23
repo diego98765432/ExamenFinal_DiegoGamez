@@ -21,12 +21,18 @@ public class Enemigo : MonoBehaviour
     private bool playerEncontrado = false;
     private bool persiguiendoPlayer = false;
 
+    private Vector3 posicionInicial;
+
+    private Animator animator;
+
     private void Start()
     {
         agent = GetComponent<NavMeshAgent>();
 
         player = GameObject.FindWithTag("Player").transform;
         playerScript = player.GetComponent<PlayerMove>();
+        posicionInicial = transform.position;
+        animator = GetComponent<Animator>();
     }
 
     private void Update()
@@ -36,11 +42,6 @@ public class Enemigo : MonoBehaviour
         AtacarPlayer();
     }
 
-    private void OnDrawGizmos()
-    {
-        Gizmos.color = Color.yellow;
-        Gizmos.DrawWireSphere(transform.position, radio);
-    }
 
     private void DetectarPlayer()
     {
@@ -50,13 +51,15 @@ public class Enemigo : MonoBehaviour
         {
             persiguiendoPlayer = true;
             AudioManager.Instance.Stop("Cancion");
-            AudioManager.Instance.Play("Persiguiendo");
+            AudioManager.Instance.Play("Fantasma");
+            animator.SetBool("isMoving", true);
         }
         else if (!playerEncontrado && persiguiendoPlayer)
         {
             persiguiendoPlayer = false;
             AudioManager.Instance.Play("Cancion");
-            AudioManager.Instance.Stop("Persiguiendo");
+            AudioManager.Instance.Stop("Fantasma");
+            animator.SetBool("isMoving", false);
         }
     }
 
@@ -80,6 +83,10 @@ public class Enemigo : MonoBehaviour
                 puntoActual = (puntoActual + 1) % posiciones.Length;
             }
         }
+        else
+        {
+            agent.SetDestination(posicionInicial);
+        }
     }
 
 
@@ -90,15 +97,17 @@ public class Enemigo : MonoBehaviour
             Debug.Log("Golpeo al player");
             StartCoroutine(Cooldown());
             DañarPlayer();
+
         }
     }
 
 
     private void DañarPlayer()
     {
-
-        player.position = new Vector3(999, 999, 999);
-        StartCoroutine(GameManager.Instance.Derrota());
+        agent.SetDestination(posicionInicial);
+        transform.position = posicionInicial;
+        GameManager.Instance.CargarDatos();
+        AudioManager.Instance.Play("Golpe");
     }
 
 
@@ -107,6 +116,12 @@ public class Enemigo : MonoBehaviour
         cooldown = true;
         yield return new WaitForSeconds(1f);
         cooldown = false;
+    }
+
+    private void OnDrawGizmos()
+    {
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireSphere(transform.position, radio);
     }
 }
 

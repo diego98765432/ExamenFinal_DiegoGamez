@@ -6,8 +6,8 @@ public class ZonaMuerte : MonoBehaviour
     {
         if(other.CompareTag("Player"))
         {
-            Destroy(other);
-            Debug.Log("Derrota");
+            GameManager.Instance.CargarDatos();
+            AudioManager.Instance.Play("Golpe");
         }
     }
 }
